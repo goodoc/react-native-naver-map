@@ -91,3 +91,7 @@ example/.watchman-*
 # Git worktrees (Crystal)
 /worktrees/
 /worktree-*/
+
+# goodoc: 앱이 GitHub 압축파일(archive/<commit>.tar.gz)로 설치해 빌드 단계가 없으므로 빌드 결과물을 커밋한다
+!/lib/
+!/expo-config-plugin/build/
