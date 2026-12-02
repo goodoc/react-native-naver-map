@@ -17,6 +17,7 @@
 #import "RNCNaverMapGround.h"
 #import "RNCNaverMapLeafMarkerUpdater.h"
 #import "RNCNaverMapMarker.h"
+#import "RNCNaverMapMultiPath.h"
 #import "RNCNaverMapPath.h"
 #import "RNCNaverMapPolygon.h"
 #import "RNCNaverMapPolyline.h"
@@ -45,6 +46,8 @@ using namespace facebook::react;
 @property(nonatomic, copy) NMGLatLngBounds* initialRegion;
 @property(nonatomic, assign) NSInteger animationDuration;
 @property(nonatomic, assign) NSInteger animationEasing;
+
+- (void)setLocationOverlay:(const RNCNaverMapViewLocationOverlayStruct&)locationOverlay;
 
 @end
 

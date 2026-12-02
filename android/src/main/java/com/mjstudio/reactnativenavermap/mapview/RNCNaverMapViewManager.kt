@@ -3,7 +3,6 @@ package com.mjstudio.reactnativenavermap.mapview
 import android.graphics.PointF
 import android.view.Gravity
 import android.view.View
-import com.airbnb.android.react.maps.SizeReportingShadowNode
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.uimanager.LayoutShadowNode
@@ -16,6 +15,8 @@ import com.mjstudio.reactnativenavermap.event.NaverMapCameraChangeEvent
 import com.mjstudio.reactnativenavermap.event.NaverMapCameraIdleEvent
 import com.mjstudio.reactnativenavermap.event.NaverMapClusterLeafTapEvent
 import com.mjstudio.reactnativenavermap.event.NaverMapCoordinateToScreenEvent
+import com.mjstudio.reactnativenavermap.event.NaverMapCustomStyleLoadFailedEvent
+import com.mjstudio.reactnativenavermap.event.NaverMapCustomStyleLoadedEvent
 import com.mjstudio.reactnativenavermap.event.NaverMapInitializeEvent
 import com.mjstudio.reactnativenavermap.event.NaverMapOptionChangeEvent
 import com.mjstudio.reactnativenavermap.event.NaverMapScreenToCoordinateEvent
@@ -37,6 +38,7 @@ import com.mjstudio.reactnativenavermap.util.getLatLngBoundsOrNull
 import com.mjstudio.reactnativenavermap.util.isValidNumber
 import com.mjstudio.reactnativenavermap.util.px
 import com.mjstudio.reactnativenavermap.util.registerDirectEvent
+import com.mjstudio.reactnativenavermap.util.view.SizeReportingShadowNode
 import com.naver.maps.geometry.LatLng
 import com.naver.maps.geometry.LatLngBounds
 import com.naver.maps.map.CameraPosition
@@ -84,9 +86,9 @@ class RNCNaverMapViewManager : RNCNaverMapViewManagerSpec<RNCNaverMapViewWrapper
     reactAppContext = reactContext.reactApplicationContext
     initialMapOptions =
       NaverMapOptions().apply {
-        useTextureView(
-          initialProps?.getBoolean("isUseTextureViewAndroid", false) ?: false,
-        )
+        if (initialProps?.hasKey("isUseTextureViewAndroid") == true) {
+          useTextureView(initialProps.getBoolean("isUseTextureViewAndroid", false))
+        }
         initialProps?.getString("locale")?.also { locale ->
           locale(Locale.forLanguageTag(locale))
         }
@@ -124,6 +126,8 @@ class RNCNaverMapViewManager : RNCNaverMapViewManagerSpec<RNCNaverMapViewWrapper
       registerDirectEvent(this, NaverMapScreenToCoordinateEvent.EVENT_NAME)
       registerDirectEvent(this, NaverMapCoordinateToScreenEvent.EVENT_NAME)
       registerDirectEvent(this, NaverMapClusterLeafTapEvent.EVENT_NAME)
+      registerDirectEvent(this, NaverMapCustomStyleLoadedEvent.EVENT_NAME)
+      registerDirectEvent(this, NaverMapCustomStyleLoadFailedEvent.EVENT_NAME)
     }
 
   private fun RNCNaverMapViewWrapper?.withMapView(callback: (mapView: RNCNaverMapView) -> Unit) {
@@ -644,9 +648,9 @@ class RNCNaverMapViewManager : RNCNaverMapViewManagerSpec<RNCNaverMapViewWrapper
     view: RNCNaverMapViewWrapper?,
     value: ReadableMap?,
   ) = view.withMapView { mapView ->
-    mapView.withMap {
+    mapView.withMap { map ->
       value?.let { v ->
-        val o = it.locationOverlay
+        val o = map.locationOverlay
         o.isVisible = v.getBoolean("isVisible")
         v.getMap("position")?.getLatLng()?.let { o.position = it }
         v.getDoubleOrNull("bearing")?.let { o.bearing = it.toFloat() }
@@ -662,6 +666,37 @@ class RNCNaverMapViewManager : RNCNaverMapViewManagerSpec<RNCNaverMapViewWrapper
         v.getIntOrNull("circleColor")?.let { o.circleColor = it }
         v.getDoubleOrNull("circleOutlineWidth")?.let { o.circleOutlineWidth = it.px }
         v.getIntOrNull("circleOutlineColor")?.let { o.circleOutlineColor = it }
+      }
+    }
+  }
+
+  @ReactProp(name = "customStyleId")
+  override fun setCustomStyleId(
+    view: RNCNaverMapViewWrapper?,
+    value: String?,
+  ) = view.withMap { map ->
+    view?.let { wrapper ->
+      if (!value.isNullOrEmpty()) {
+        map.setCustomStyleId(
+          value,
+          object : NaverMap.OnCustomStyleLoadCallback {
+            override fun onCustomStyleLoaded() {
+              wrapper.reactContext.emitEvent(wrapper.id) { surfaceId, reactTag ->
+                NaverMapCustomStyleLoadedEvent(surfaceId, reactTag)
+              }
+            }
+
+            override fun onCustomStyleLoadFailed(exception: Exception) {
+              val message = exception.message ?: "Unknown error occurred while loading custom style"
+              wrapper.reactContext.emitEvent(wrapper.id) { surfaceId, reactTag ->
+                NaverMapCustomStyleLoadFailedEvent(surfaceId, reactTag, message)
+              }
+            }
+          },
+        )
+      } else {
+        // Clear custom style when value is null or empty
+        map.setCustomStyleId(null, null)
       }
     }
   }
@@ -796,16 +831,21 @@ class RNCNaverMapViewManager : RNCNaverMapViewManagerSpec<RNCNaverMapViewWrapper
   override fun setLocationTrackingMode(
     view: RNCNaverMapViewWrapper?,
     mode: String?,
-  ) = view.withMapView {
-    mapView -> mapView.setupLocationSource()
-    mapView.withMap {
-      it.locationTrackingMode =
+  ) = view.withMapView { mapView ->
+    mapView.withMap { map ->
+      val trackingMode =
         when (mode) {
           "NoFollow" -> LocationTrackingMode.NoFollow
           "Follow" -> LocationTrackingMode.Follow
           "Face" -> LocationTrackingMode.Face
           else -> LocationTrackingMode.None
         }
+
+      if (trackingMode != LocationTrackingMode.None) {
+        mapView.setupLocationSource()
+      }
+
+      map.locationTrackingMode = trackingMode
     }
   }
 

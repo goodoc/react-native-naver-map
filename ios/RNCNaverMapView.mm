@@ -7,7 +7,6 @@ using namespace facebook::react;
 @end
 
 @implementation RNCNaverMapView {
-  BOOL _isRecycled;
   RNCNaverMapViewImpl* _view;
 
   std::unordered_map<std::string, NMCClusterer*> _clustererRecord;
@@ -36,7 +35,6 @@ using namespace facebook::react;
 
 - (instancetype)initWithFrame:(CGRect)frame {
   if (self = [super initWithFrame:frame]) {
-    _isRecycled = YES;
     static const auto defaultProps = std::make_shared<const RNCNaverMapViewProps>();
     _props = defaultProps;
 
@@ -80,7 +78,6 @@ using namespace facebook::react;
 
 - (void)prepareForRecycle {
   [_view prepareForRecycle];
-  _isRecycled = YES;
   [super prepareForRecycle];
 }
 
@@ -216,42 +213,23 @@ using namespace facebook::react;
   if (isValidNumber(next.initialRegion.latitude))
     _view.initialRegion = nmap::createLatLngBounds(next.initialRegion);
 
-  //  {
-  //    auto o1 = prev.locationOverlay, o2 = next.locationOverlay;
-  //    if ((o1.isVisible != o2.isVisible || o1.position.latitude != o2.position.longitude ||
-  //         o1.bearing != o2.bearing || !nmap::isImageEqual(o1.image, o2.image) ||
-  //         o1.imageWidth != o2.imageWidth || o1.imageHeight != o2.imageHeight ||
-  //         o1.anchor.x != o2.anchor.x || o1.anchor.y != o2.anchor.y ||
-  //         !nmap::isImageEqual(o1.subImage, o2.subImage) || o1.subImageWidth != o2.subImageWidth
-  //         || o1.subImageHeight != o2.subImageHeight || o1.subAnchor.x != o2.subAnchor.x ||
-  //         o1.subAnchor.y != o2.subAnchor.y || o1.circleRadius != o2.circleRadius ||
-  //         o1.circleColor != o2.circleColor || o1.circleOutlineWidth != o2.circleOutlineWidth ||
-  //         o1.circleOutlineColor != o2.circleOutlineColor) &&
-  //        isValidNumber(o2.circleOutlineWidth)) {
-  //
-  //      NMFLocationOverlay* overlay = self.map.locationOverlay;
-  //
-  //      overlay.hidden = !o2.isVisible;
-  //      overlay.location = nmap::createLatLng(o2.position);
-  //      overlay.heading = o2.bearing;
-  //
-  //      overlay.iconWidth = o2.imageWidth;
-  //      overlay.iconHeight = o2.imageHeight;
-  //
-  //      overlay.anchor = nmap::createAnchorCGPoint(o2.anchor);
-  //
-  //      overlay.subIconWidth = o2.subImageWidth;
-  //      overlay.subIconHeight = o2.subImageHeight;
-  //
-  //      overlay.subAnchor = nmap::createAnchorCGPoint(o2.subAnchor);
-  //      overlay.circleRadius = o2.circleRadius;
-  //      overlay.circleColor = nmap::intToColor(o2.circleColor);
-  //      overlay.circleOutlineWidth = o2.circleOutlineWidth;
-  //      overlay.circleOutlineColor = nmap::intToColor(o2.circleOutlineColor);
-  //
-  //      NSLog(@"%d", o2.circleColor);
-  //    }
-  //  }
+  {
+    auto o1 = prev.locationOverlay, o2 = next.locationOverlay;
+    if (o1.isVisible != o2.isVisible || o1.position.latitude != o2.position.latitude ||
+        o1.position.longitude != o2.position.longitude || o1.bearing != o2.bearing ||
+        !nmap::isImageEqual(o1.image, o2.image) || o1.imageWidth != o2.imageWidth ||
+        o1.imageHeight != o2.imageHeight || o1.anchor.x != o2.anchor.x ||
+        o1.anchor.y != o2.anchor.y || !nmap::isImageEqual(o1.subImage, o2.subImage) ||
+        o1.subImageWidth != o2.subImageWidth || o1.subImageHeight != o2.subImageHeight ||
+        o1.subAnchor.x != o2.subAnchor.x || o1.subAnchor.y != o2.subAnchor.y ||
+        o1.circleRadius != o2.circleRadius || o1.circleColor != o2.circleColor ||
+        o1.circleOutlineWidth != o2.circleOutlineWidth ||
+        o1.circleOutlineColor != o2.circleOutlineColor) {
+
+      // Call setLocationOverlay on the implementation with struct directly
+      [_view setLocationOverlay:o2];
+    }
+  }
 
   if (prev.clusters.key != next.clusters.key) {
     for (const auto& [prevKey, _] : _clustererRecord) {
@@ -266,8 +244,34 @@ using namespace facebook::react;
     }
   }
 
+  if (prev.customStyleId != next.customStyleId) {
+    NSString* customStyleId = getNsStr(next.customStyleId);
+    auto mapView = [self map];
+    if (customStyleId && customStyleId.length > 0) {
+      __weak __typeof__(self) weakSelf = self;
+      [mapView setCustomStyleId:customStyleId
+          LoadHandler:^{
+            __strong __typeof__(self) strongSelf = weakSelf;
+            if (strongSelf && [strongSelf emitter]) {
+              [strongSelf emitter]->onCustomStyleLoaded({});
+            }
+          }
+          FailHandler:^(NSError* _Nonnull error) {
+            __strong __typeof__(self) strongSelf = weakSelf;
+            if (strongSelf && [strongSelf emitter]) {
+              std::string message = error.localizedDescription
+                                        ? std::string([error.localizedDescription UTF8String])
+                                        : "Unknown error occurred while loading custom style";
+              [strongSelf emitter]->onCustomStyleLoadFailed({.message = message});
+            }
+          }];
+    } else {
+      // Clear custom style when customStyleId is nil or empty
+      [mapView setCustomStyleId:nil];
+    }
+  }
+
   [super updateProps:props oldProps:oldProps];
-  _isRecycled = NO;
 }
 - (void)addClusterer:(const RNCNaverMapViewClustersClustersStruct)dict
     isLeafTapCallbackExist:(BOOL)isLeafTapCallbackExist {

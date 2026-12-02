@@ -3,7 +3,7 @@ pre-commit:
   commands:
     lint:js:
       glob: "*.{js,ts,jsx,tsx}"
-      run: yarn biome check {staged_files}
+      run: pnpm biome check {staged_files}
     lint:objc:
       glob: "*.{h,mm,m,hpp,cpp,c}"
       run: bash ./script/clang-lint.sh {staged_files}
@@ -12,7 +12,7 @@ pre-commit:
       run: bash ./script/ktlint-lint.sh {staged_files}
     typecheck:
       glob: "*.{ts,tsx}"
-      run: yarn tsc --noEmit
+      run: pnpm tsc --noEmit
 
 format:
   parallel: true
@@ -25,25 +25,34 @@ format:
       run: bash ./script/ktlint-format.sh {all_files}
     format:js:
       glob: "*.{js,ts,jsx,tsx}"
-      run: yarn biome check --fix
+      run: pnpm biome check --fix
 
 check:
   parallel: true
   commands:
     lint:js:
       glob: "*.{js,ts,jsx,tsx}"
-      run: yarn biome check {staged_files}
+      run: pnpm biome check {staged_files}
     lint:objc:
       glob: "*.{h,mm,m,hpp,cpp,c}"
       run: bash ./script/clang-lint.sh {all_files}
     lint:kotlin:
       glob: "*.kt"
       run: bash ./script/ktlint-lint.sh {all_files}
-    typecheck:
-      glob: "*.{ts,tsx}"
-      run: yarn tsc --noEmit
-    build:
-      run: yarn prepack
+    typecheck:package:
+      run: pnpm tsc --noEmit
+    typecheck:example:
+      root: example
+      run: pnpm tsc --noEmit
+    typecheck:docs:
+      root: docs
+      run: pnpm tsc --noEmit
+    build-expo-config-plugin:
+      run: pnpm build:expo-config-plugin
+    build-package:
+      run: pnpm bob build
+#    build-docs:
+#      run: pnpm build:docs
 
 commit-msg:
   commands:
