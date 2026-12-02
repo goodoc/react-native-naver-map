@@ -71,6 +71,7 @@ interface Props extends BaseOverlay, ViewProps {
   isHideCollidedMarkers?: WithDefault<boolean, false>;
   isHideCollidedCaptions?: WithDefault<boolean, false>;
   isForceShowIcon?: WithDefault<boolean, false>;
+  tracksViewChanges?: WithDefault<boolean, true>;
   tintColor?: Int32;
   image?: Readonly<NativeImageProp>;
   caption?: Readonly<NativeCaptionProp>;

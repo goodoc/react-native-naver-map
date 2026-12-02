@@ -230,6 +230,14 @@ export interface NaverMapMarkerOverlayProps
    */
   isForceShowIcon?: boolean;
   /**
+   * (Android) children으로 그린 커스텀 마커를 40ms마다 다시 캡처할지 여부입니다.
+   * false로 바꾸면 현재 모습을 한 번 캡처한 뒤 재캡처를 멈춥니다. children 모습이 바뀔 때는 다시 true로 켜야 반영됩니다.
+   * iOS는 children이 들어올 때 한 번만 캡처하므로 영향이 없습니다.
+   *
+   * @default true
+   */
+  tracksViewChanges?: boolean;
+  /**
    * 아이콘 이미지에 색상을 덧입힐 수 있습니다. 색상을 덧입히면 덧입힐 색상이 아이콘 이미지의 색상과 가산 혼합됩니다. 단, 덧입힐 색상의 알파는 무시되고 아이콘 이미지의 알파만이 사용됩니다.
    */
   tintColor?: ColorValue;
@@ -330,6 +338,7 @@ export const NaverMapMarkerOverlay = ({
   angle = 0,
   isFlatEnabled,
   isForceShowIcon,
+  tracksViewChanges,
   isHideCollidedCaptions,
   isHideCollidedMarkers,
   isHideCollidedSymbols,
@@ -394,6 +403,7 @@ export const NaverMapMarkerOverlay = ({
       angle={angle}
       isFlatEnabled={isFlatEnabled}
       isForceShowIcon={isForceShowIcon}
+      tracksViewChanges={tracksViewChanges}
       isHideCollidedCaptions={isHideCollidedCaptions}
       isHideCollidedMarkers={isHideCollidedMarkers}
       isHideCollidedSymbols={isHideCollidedSymbols}

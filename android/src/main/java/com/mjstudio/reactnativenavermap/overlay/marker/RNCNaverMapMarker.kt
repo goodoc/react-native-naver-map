@@ -33,6 +33,7 @@ class RNCNaverMapMarker(
   private var customViewBitmap: Bitmap? = null
 
   private var isImageSetFromSubview = false
+  private var tracksViewChanges = true
 
   private var lastCaptionKey = DEFAULT_CAPTION_KEY
   private var lastSubCaptionKey = DEFAULT_CAPTION_KEY
@@ -79,10 +80,23 @@ class RNCNaverMapMarker(
         ),
       )
     }
-    ViewChangesTracker.getInstance().addMarker(this)
+    if (tracksViewChanges) ViewChangesTracker.getInstance().addMarker(this)
     customView = view
     updateCustomView()
     overlay.alpha = 1f
+  }
+
+  fun setTracksViewChanges(value: Boolean) {
+    if (tracksViewChanges == value) return
+    tracksViewChanges = value
+    if (customView == null) return
+    val tracker = ViewChangesTracker.getInstance()
+    if (value) {
+      if (!tracker.containsMarker(this)) tracker.addMarker(this)
+    } else {
+      updateCustomView()
+      tracker.removeMarker(this)
+    }
   }
 
   fun removeCustomView(index: Int) {

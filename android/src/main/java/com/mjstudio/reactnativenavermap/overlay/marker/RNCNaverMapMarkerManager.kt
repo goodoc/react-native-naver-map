@@ -206,6 +206,14 @@ class RNCNaverMapMarkerManager : RNCNaverMapMarkerManagerSpec<RNCNaverMapMarker>
     it.isForceShowIcon = value
   }
 
+  @ReactProp(name = "tracksViewChanges", defaultBoolean = true)
+  override fun setTracksViewChanges(
+    view: RNCNaverMapMarker?,
+    value: Boolean,
+  ) {
+    view?.setTracksViewChanges(value)
+  }
+
   @ReactProp(name = "tintColor")
   override fun setTintColor(
     view: RNCNaverMapMarker?,
